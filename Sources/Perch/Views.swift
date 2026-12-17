@@ -1,3 +1,4 @@
+import ServiceManagement
 import SwiftUI
 import PerchCore
 
@@ -103,6 +104,7 @@ struct Dropdown: View {
             Text("LOCAL / LIVE").font(.system(size: 10, weight: .bold, design: .monospaced))
                 .tracking(0.7).foregroundStyle(.secondary)
             Spacer()
+            LoginToggle()
             Button("Quit Perch") { NSApp.terminate(nil) }
                 .buttonStyle(QuietButtonStyle())
         }
@@ -112,6 +114,24 @@ struct Dropdown: View {
     private func isExpanded(_ session: Session) -> Bool {
         let needs = if case .needsYou = session.state { true } else { false }
         return needs != open.contains(session.id)
+    }
+}
+
+/// Off until you turn it on. macOS lists it under Login Items.
+struct LoginToggle: View {
+    @State private var on = SMAppService.mainApp.status == .enabled
+
+    var body: some View {
+        Toggle("Launch at login", isOn: Binding(get: { on }, set: { wanted in
+            do {
+                if wanted { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                NSLog("Perch: could not change login item: \(error)")
+            }
+            on = SMAppService.mainApp.status == .enabled
+        }))
+        .toggleStyle(.switch).controlSize(.mini).font(.system(size: 11)).foregroundStyle(.secondary)
+        .onAppear { on = SMAppService.mainApp.status == .enabled }
     }
 }
 
